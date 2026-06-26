@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>·</title>
+<style>
+  :root{
+    --ground1:#061311;
+    --ground2:#0b201b;
+    --ground3:#04100d;
+    --gold:#d9b362;
+    --gold-dim:#a8863f;
+    --gold-bright:#f3d68f;
+    --petal:#ead09a;
+    --petal-core:#f3d68f;
+    --ivory:#f4ecd8;
+    --sage:#a7bcae;
+    --poem: "Palatino Linotype","Book Antiqua",Palatino,"Iowan Old Style",Georgia,serif;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(120% 120% at 50% 18%, var(--ground2) 0%, var(--ground1) 46%, var(--ground3) 100%);
+    color:var(--ivory);
+    overflow:hidden;
+    font-family:var(--poem);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- ambient drifting light ---------- */
+  .ambient{
+    position:fixed; inset:-30%;
+    z-index:0; pointer-events:none;
+    background:
+      radial-gradient(40% 40% at 30% 35%, rgba(120,150,120,.16), transparent 70%),
+      radial-gradient(35% 35% at 72% 64%, rgba(217,179,98,.10), transparent 70%);
+    will-change:transform;
+    animation:drift 26s ease-in-out infinite alternate;
+  }
+  @keyframes drift{
+    0%{ transform:translate3d(-2%,-1%,0) scale(1); }
+    100%{ transform:translate3d(3%,2%,0) scale(1.08); }
+  }
+
+  /* ---------- floating motes ---------- */
+  .motes{ position:fixed; inset:0; z-index:1; pointer-events:none; }
+  .mote{
+    position:absolute; width:4px; height:4px; border-radius:50%;
+    background:radial-gradient(circle, var(--gold-bright), rgba(217,179,98,0) 70%);
+    opacity:0; will-change:transform,opacity;
+    animation:float linear infinite;
+  }
+  @keyframes float{
+    0%{ transform:translate3d(0,12vh,0) scale(.6); opacity:0; }
+    15%{ opacity:.7; }
+    85%{ opacity:.5; }
+    100%{ transform:translate3d(8px,-22vh,0) scale(1); opacity:0; }
+  }
+
+  /* ---------- corner flourishes frame ---------- */
+  .frame{ position:fixed; inset:0; z-index:2; pointer-events:none; }
+  .corner{ position:absolute; width:190px; height:190px; }
+  .corner svg{ width:100%; height:100%; overflow:visible;
+    filter:drop-shadow(0 0 7px rgba(217,179,98,.35)); }
+  .corner.tl{ top:14px; left:16px; }
+  .corner.tr{ top:14px; right:16px; transform:scaleX(-1); }
+  .corner.bl{ bottom:14px; left:16px; transform:scaleY(-1); }
+  .corner.br{ bottom:14px; right:16px; transform:scale(-1,-1); }
+
+  /* draw-on + bloom states */
+  .vine{
+    fill:none; stroke:var(--gold); stroke-width:1.6; stroke-linecap:round;
+    opacity:0;
+    transition:stroke-dashoffset 1.7s cubic-bezier(.22,.61,.36,1), opacity .45s ease;
+  }
+  .show .vine{ opacity:1; }
+  .leaf{
+    fill:var(--gold-dim); stroke:none;
+    transform-box:fill-box; transform-origin:center; transform:scale(0); opacity:0;
+    transition:transform .8s cubic-bezier(.22,1,.36,1), opacity .7s ease;
+  }
+  .bloom{
+    transform-box:fill-box; transform-origin:center; transform:scale(0); opacity:0;
+    transition:transform .9s cubic-bezier(.34,1.4,.5,1), opacity .8s ease;
+  }
+  .show .vine{ stroke-dashoffset:0 !important; }
+  .show .leaf,.show .bloom{ transform:scale(1); opacity:1; }
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative; z-index:3;
+    min-height:100vh; width:100%;
+    display:flex; align-items:center; justify-content:center;
+    padding:6vh 26px;
+  }
+  .scene{ position:absolute; width:min(680px,92vw); text-align:center; }
+
+  /* ---------- question scene ---------- */
+  .scene-q{
+    transition:transform .65s cubic-bezier(.4,0,.2,1), opacity .6s ease;
+  }
+  .scene-q.gone{ transform:scale(1.07); opacity:0; pointer-events:none; }
+  .q-orn{ font-size:30px; color:var(--gold); letter-spacing:.5em; margin:0 0 26px;
+    padding-left:.5em; opacity:.85; }
+  .question{
+    font-size:clamp(26px,5.6vw,40px); font-style:italic; font-weight:400;
+    color:var(--ivory); letter-spacing:.01em; line-height:1.4; margin:0 0 40px;
+    text-shadow:0 1px 26px rgba(217,179,98,.22);
+  }
+  .yes{
+    font-family:var(--poem); font-size:18px; letter-spacing:.34em;
+    text-transform:uppercase; color:var(--gold-bright);
+    background:transparent; cursor:pointer;
+    border:1px solid rgba(217,179,98,.55); border-radius:2px;
+    padding:13px 40px 13px 46px;
+    box-shadow:0 0 0 rgba(217,179,98,0), inset 0 0 0 rgba(217,179,98,0);
+    transition:box-shadow .5s ease, background-color .5s ease, color .5s ease, letter-spacing .5s ease;
+    position:relative;
+  }
+  .yes::before,.yes::after{
+    content:"❧"; position:absolute; top:50%; transform:translateY(-50%);
+    color:var(--gold-dim); font-size:13px; opacity:.8;
+  }
+  .yes::before{ left:16px; }
+  .yes::after{ right:16px; transform:translateY(-50%) scaleX(-1); }
+  .yes:hover,.yes:focus-visible{
+    background-color:rgba(217,179,98,.09); color:var(--ivory);
+    letter-spacing:.4em; outline:none;
+    box-shadow:0 0 26px rgba(217,179,98,.28), inset 0 0 18px rgba(217,179,98,.07);
+  }
+  .yes:focus-visible{ border-color:var(--gold-bright); }
+
+  /* ---------- poem scene ---------- */
+  .scene-p{ pointer-events:none; }
+  .divider{ width:min(440px,82vw); height:auto; margin:0 auto; display:block;
+    filter:drop-shadow(0 0 6px rgba(217,179,98,.3)); }
+  .divider.top{ margin-bottom:34px; }
+  .divider.bot{ margin-top:34px; }
+  .poem{ margin:0 auto; max-width:600px; }
+  .pline{
+    font-size:clamp(17px,2.6vw,22px); line-height:1.95; color:var(--ivory);
+    margin:0 0 16px; letter-spacing:.012em;
+    opacity:0; transform:translateY(26px);
+    transition:transform 1s cubic-bezier(.2,.7,.25,1), opacity .95s ease;
+  }
+  .pline.final{
+    font-style:italic; color:var(--gold-bright); margin-top:6px;
+    text-shadow:0 1px 22px rgba(243,214,143,.25);
+  }
+  .show .pline{ opacity:1; transform:none; }
+
+  /* ---------- breathing glow over poem ---------- */
+  .glow{
+    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(720px,90vw); height:60vh; z-index:2; pointer-events:none; opacity:0;
+    background:radial-gradient(50% 50% at 50% 50%, rgba(243,214,143,.10), transparent 72%);
+  }
+  .show .glow{ animation:breathe 6s ease-in-out 3.4s infinite; }
+  @keyframes breathe{
+    0%,100%{ opacity:.05; } 50%{ opacity:.16; }
+  }
+
+  /* ---------- replay ---------- */
+  .replay{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    z-index:6; background:transparent; border:none; cursor:pointer;
+    color:var(--gold-dim); font-size:20px; opacity:0; pointer-events:none;
+    transition:opacity 1s ease, color .4s ease;
+  }
+  .replay.ready{ opacity:.45; pointer-events:auto; }
+  .replay:hover,.replay:focus-visible{ color:var(--gold-bright); opacity:.9; outline:none; }
+
+  @media (max-width:560px){
+    .corner{ width:118px; height:118px; }
+    .corner.tl,.corner.tr{ top:8px; } .corner.bl,.corner.br{ bottom:8px; }
+    .corner.tl,.corner.bl{ left:8px; } .corner.tr,.corner.br{ right:8px; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .ambient,.mote{ animation:none; }
+    .vine{ transition:opacity 1s ease; stroke-dashoffset:0 !important; opacity:0; }
+    .show .vine{ opacity:1; }
+    .leaf,.bloom,.pline{ transition:opacity 1s ease; transform:none !important; }
+    .show .glow{ animation:none; opacity:.1; }
+  }
+</style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div class="motes" id="motes"></div>
+
+  <div class="frame" id="frame">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+  </div>
+
+  <div class="glow"></div>
+
+  <div class="stage" id="root">
+    <!-- QUESTION -->
+    <div class="scene scene-q" id="sceneQ">
+      <div class="q-orn">❧</div>
+      <p class="question">hey nayab, do you wanna run away?</p>
+      <button class="yes" id="yesBtn">yes</button>
+    </div>
+
+    <!-- POEM -->
+    <div class="scene scene-p" id="sceneP">
+      <svg class="divider top" viewBox="0 0 440 80" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="poem">
+        <p class="pline">I don't want to say things, for I feel everything I say is a pledge.</p>
+        <p class="pline">A pledge you won't say out loud, but your heart will know about it.</p>
+        <p class="pline">The hearts are wild. They would reject even holy water when their stomach is full, and would starve for unclean water when deprived.</p>
+        <p class="pline">Some hearts stay untouched, and some are touched by light.</p>
+        <p class="pline final">Your touch is like cool, pure air in the depth of summer, when a man starves for it most.</p>
+      </div>
+      <svg class="divider bot" viewBox="0 0 440 80" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+  <button class="replay" id="replay" title="play again" aria-label="play again">↺</button>
+
+<script>
+(function(){
+  /* ----- flourish artwork (validated) ----- */
+  var cornerArt =
+    '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">'+
+    '<path class="vine" d="M16,16 C16,60 52,70 80,56 C104,44 102,16 80,16 C66,16 62,34 76,40"/>'+
+    '<path class="vine" d="M22,22 C22,70 30,110 58,138 C76,156 70,182 50,184"/>'+
+    '<path class="vine" d="M26,40 C20,80 14,120 26,160"/>'+
+    '<path class="leaf" d="M40,30 C50,24 60,26 64,36 C54,40 44,38 40,30 Z"/>'+
+    '<path class="leaf" d="M58,46 C70,44 80,48 82,58 C70,60 60,56 58,46 Z"/>'+
+    '<path class="leaf" d="M34,72 C24,70 16,76 16,86 C28,88 36,82 34,72 Z"/>'+
+    '<path class="leaf" d="M44,104 C34,104 26,110 28,120 C40,120 46,114 44,104 Z"/>'+
+    '<path class="leaf" d="M56,134 C46,136 40,144 44,154 C54,150 60,142 56,134 Z"/>'+
+    '<g transform="translate(50,184)"><g class="bloom">'+
+      '<g fill="var(--petal)">'+
+        '<ellipse cx="0" cy="-8" rx="4.6" ry="9"/>'+
+        '<ellipse cx="0" cy="-8" rx="4.6" ry="9" transform="rotate(72)"/>'+
+        '<ellipse cx="0" cy="-8" rx="4.6" ry="9" transform="rotate(144)"/>'+
+        '<ellipse cx="0" cy="-8" rx="4.6" ry="9" transform="rotate(216)"/>'+
+        '<ellipse cx="0" cy="-8" rx="4.6" ry="9" transform="rotate(288)"/>'+
+      '</g>'+
+      '<circle r="4" fill="var(--ground1)"/><circle r="2.4" fill="var(--petal-core)"/>'+
+    '</g></g>'+
+    '</svg>';
+
+  var dividerArt =
+    '<path class="vine" d="M220,40 C260,40 300,40 330,36 C360,32 384,40 392,52 C399,62 393,72 382,70 C374,69 372,60 379,57"/>'+
+    '<path class="vine" d="M300,40 C320,34 338,24 344,12"/>'+
+    '<path class="vine" d="M260,40 C276,46 290,54 296,66"/>'+
+    '<g transform="translate(440,0) scale(-1,1)">'+
+      '<path class="vine" d="M220,40 C260,40 300,40 330,36 C360,32 384,40 392,52 C399,62 393,72 382,70 C374,69 372,60 379,57"/>'+
+      '<path class="vine" d="M300,40 C320,34 338,24 344,12"/>'+
+      '<path class="vine" d="M260,40 C276,46 290,54 296,66"/>'+
+    '</g>'+
+    '<path class="leaf" d="M344,12 C352,6 362,8 364,16 C356,20 348,18 344,12 Z"/>'+
+    '<path class="leaf" d="M296,66 C290,72 282,72 278,66 C284,60 292,60 296,66 Z"/>'+
+    '<g transform="translate(440,0) scale(-1,1)">'+
+      '<path class="leaf" d="M344,12 C352,6 362,8 364,16 C356,20 348,18 344,12 Z"/>'+
+      '<path class="leaf" d="M296,66 C290,72 282,72 278,66 C284,60 292,60 296,66 Z"/>'+
+    '</g>'+
+    '<g transform="translate(220,40)"><g class="bloom">'+
+      '<g fill="var(--petal)">'+
+        '<ellipse cx="0" cy="-9" rx="5" ry="10"/>'+
+        '<ellipse cx="0" cy="-9" rx="5" ry="10" transform="rotate(60)"/>'+
+        '<ellipse cx="0" cy="-9" rx="5" ry="10" transform="rotate(120)"/>'+
+        '<ellipse cx="0" cy="-9" rx="5" ry="10" transform="rotate(180)"/>'+
+        '<ellipse cx="0" cy="-9" rx="5" ry="10" transform="rotate(240)"/>'+
+        '<ellipse cx="0" cy="-9" rx="5" ry="10" transform="rotate(300)"/>'+
+      '</g>'+
+      '<circle r="4.5" fill="var(--ground1)"/><circle r="2.6" fill="var(--petal-core)"/>'+
+    '</g></g>';
+
+  /* inject corners + dividers */
+  var corners = document.querySelectorAll('.corner');
+  corners.forEach(function(c){ c.innerHTML = cornerArt; });
+  document.querySelectorAll('.divider').forEach(function(d){ d.innerHTML = dividerArt; });
+
+  /* prime draw-on for every vine */
+  function primeVines(){
+    document.querySelectorAll('.vine').forEach(function(p){
+      try{
+        var len = p.getTotalLength();
+        p.style.strokeDasharray = len;
+        p.style.strokeDashoffset = len;
+      }catch(e){}
+    });
+  }
+  primeVines();
+
+  /* assign staggered transition delays */
+  function setDelay(el, sec){
+    el.style.transitionDelay = sec + 's';
+  }
+  corners.forEach(function(c, ci){
+    var base = 0.15 + ci*0.18;
+    c.querySelectorAll('.vine').forEach(function(v,i){ setDelay(v, base + i*0.18); });
+    c.querySelectorAll('.leaf').forEach(function(l,i){ setDelay(l, base + 0.9 + i*0.09); });
+    c.querySelectorAll('.bloom').forEach(function(b){ setDelay(b, base + 1.45); });
+  });
+  var topDiv = document.querySelector('.divider.top');
+  var botDiv = document.querySelector('.divider.bot');
+  function delayDivider(div, base){
+    div.querySelectorAll('.vine').forEach(function(v,i){ setDelay(v, base + (i%3)*0.12); });
+    div.querySelectorAll('.leaf').forEach(function(l,i){ setDelay(l, base + 0.85 + i*0.07); });
+    div.querySelectorAll('.bloom').forEach(function(b){ setDelay(b, base + 1.05); });
+  }
+  delayDivider(topDiv, 0.55);
+  delayDivider(botDiv, 2.35);
+
+  var plines = document.querySelectorAll('.pline');
+  plines.forEach(function(p,i){ setDelay(p, 1.15 + i*0.3); });
+
+  /* floating motes */
+  var motes = document.getElementById('motes');
+  for(var i=0;i<14;i++){
+    var m = document.createElement('span');
+    m.className = 'mote';
+    m.style.left = (Math.random()*100) + 'vw';
+    m.style.bottom = '-2vh';
+    var dur = 16 + Math.random()*16;
+    m.style.animationDuration = dur + 's';
+    m.style.animationDelay = (-Math.random()*dur) + 's';
+    var s = 0.5 + Math.random()*1.3;
+    m.style.transform = 'scale(' + s + ')';
+    motes.appendChild(m);
+  }
+
+  /* orchestration */
+  var root = document.getElementById('root');
+  var sceneQ = document.getElementById('sceneQ');
+  var yesBtn = document.getElementById('yesBtn');
+  var replay = document.getElementById('replay');
+
+  function reveal(){
+    sceneQ.classList.add('gone');
+    setTimeout(function(){ document.body.classList.add('show'); }, 430);
+    setTimeout(function(){ replay.classList.add('ready'); }, 5200);
+  }
+  yesBtn.addEventListener('click', reveal);
+
+  function reset(){
+    document.body.classList.remove('show');
+    replay.classList.remove('ready');
+    primeVines();
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ sceneQ.classList.remove('gone'); });
+    });
+  }
+  replay.addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>
